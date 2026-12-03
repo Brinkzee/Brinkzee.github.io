@@ -1,0 +1,278 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../data/site';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+  );
+
+  return posts.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      prevPost: index < posts.length - 1 ? posts[index + 1] : null,
+      nextPost: index > 0 ? posts[index - 1] : null,
+    },
+  }));
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+
+function formatDate(date: Date): string {
+  return new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+    .format(date)
+    .replaceAll('/', '-');
+}
+---
+
+<BaseLayout
+  title={`${post.data.title} | ${SITE.title}`}
+  description={post.data.description}
+  showLensByDefault={false}
+  showReadingProgress={true}
+>
+  <article class="article-section">
+    <div class="container">
+      <div class="glass-reading-sheet article-shell">
+        <div class="article-main">
+          <a href="/blog/" class="back-link">← 返回博客列表</a>
+
+          <header class="article-header">
+            <h1 id="main-content" tabindex="-1" class="article-title">
+              {post.data.title}
+            </h1>
+            <p class="article-meta">
+              <time datetime={post.data.pubDate.toISOString()}>
+                {formatDate(post.data.pubDate)}
+              </time>
+              <span> · {post.data.category}</span>
+              <span> · 约 {post.data.readingMinutes} 分钟阅读</span>
+              {post.data.tags.length > 0 && <span> · {post.data.tags.join(' / ')}</span>}
+            </p>
+            <p class="article-desc">{post.data.description}</p>
+          </header>
+
+          <div class="prose">
+            <Content />
+          </div>
+
+          <nav class="post-pager" aria-label="相邻文章导航">
+            {
+              prevPost ? (
+                <a href={`/blog/${prevPost.id}/`} class="pager-link">
+                  <span class="pager-dir">上一篇</span>
+                  <span class="pager-title">{prevPost.data.title}</span>
+                </a>
+              ) : (
+                <span />
+              )
+            }
+            {
+              nextPost ? (
+                <a href={`/blog/${nextPost.id}/`} class="pager-link pager-next">
+                  <span class="pager-dir">下一篇</span>
+                  <span class="pager-title">{nextPost.data.title}</span>
+                </a>
+              ) : (
+                <span />
+              )
+            }
+          </nav>
+        </div>
+
+        {
+          tocHeadings.length > 0 && (
+            <aside class="article-toc" aria-label="文章目录">
+              <div class="toc-sticky">
+                <p class="toc-title">目录</p>
+                <ol class="toc-list">
+                  {tocHeadings.map((h) => (
+                    <li class={h.depth === 3 ? 'toc-sub' : undefined}>
+                      <a href={`#${h.slug}`}>{h.text}</a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </aside>
+          )
+        }
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .article-section {
+    padding-block: clamp(1.75rem, 3.5vw, 3rem) clamp(4rem, 7vw, 6rem);
+  }
+
+  .article-shell {
+    padding: clamp(1.75rem, 4vw, 3.25rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: start;
+  }
+
+  .back-link {
+    display: inline-block;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+    transition: opacity 160ms var(--ease-out);
+  }
+
+  .back-link:hover {
+    opacity: 0.8;
+  }
+
+  .article-header {
+    padding-bottom: 1.75rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .article-title {
+    margin: 0;
+    font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    color: #ffffff;
+  }
+
+  .article-meta {
+    margin: 1rem 0 0;
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .article-desc {
+    margin: 1rem 0 0;
+    font-size: var(--text-body);
+    color: var(--ink-secondary);
+    max-width: 62ch;
+  }
+
+  .article-toc {
+    align-self: stretch;
+    border-left: 1px solid var(--border-subtle);
+    padding-left: 1.25rem;
+  }
+
+  .toc-sticky {
+    position: sticky;
+    top: 100px;
+  }
+
+  .toc-title {
+    margin: 0 0 0.85rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .toc-list a {
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    color: var(--ink-muted);
+    transition: color 160ms var(--ease-out);
+  }
+
+  .toc-list a:hover {
+    color: #ffffff;
+  }
+
+  .toc-sub {
+    padding-left: 0.85rem;
+  }
+
+  .post-pager {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border-subtle);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(255, 255, 255, 0.04);
+    transition:
+      background-color 180ms var(--ease-out),
+      border-color 180ms var(--ease-out);
+  }
+
+  .pager-link:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--border-strong);
+  }
+
+  .pager-next {
+    text-align: right;
+  }
+
+  .pager-dir {
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .pager-title {
+    font-size: var(--text-body);
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  @media (max-width: 960px) {
+    .article-shell {
+      grid-template-columns: 1fr;
+    }
+
+    .article-toc {
+      order: -1;
+      border-left: 0;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-left: 0;
+      padding-bottom: 1.5rem;
+    }
+
+    .toc-sticky {
+      position: static;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .post-pager {
+      grid-template-columns: 1fr;
+    }
+
+    .pager-next {
+      text-align: left;
+    }
+  }
+</style>

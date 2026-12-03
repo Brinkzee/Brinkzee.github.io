@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../data/site';
+---
+
+<BaseLayout title={`页面未找到 | ${SITE.title}`} description="抱歉，你访问的页面不存在。">
+  <section class="notfound-section">
+    <div class="container">
+      <div class="glass-reading-sheet notfound-sheet">
+        <h1 id="main-content" tabindex="-1" class="notfound-title">页面折射到别处去了</h1>
+        <p class="notfound-desc">
+          你访问的地址不存在，或者文章链接已经迁移。可以回到首页，或者去博客列表重新搜索。
+        </p>
+        <div class="notfound-action">
+          <a
+            href="/"
+            class="lg-cta"
+            data-liquid-glass="button"
+            data-lg-refraction="1.0"
+          >
+            返回首页
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .notfound-section {
+    padding-block: clamp(4rem, 12vh, 8rem);
+  }
+
+  .notfound-sheet {
+    max-width: 640px;
+    margin-inline: auto;
+    padding: clamp(2rem, 5vw, 3.5rem);
+    text-align: center;
+  }
+
+  .notfound-title {
+    margin: 0;
+    font-size: clamp(1.85rem, 3.6vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+  }
+
+  .notfound-desc {
+    margin: 1rem auto 0;
+    font-size: var(--text-body);
+    color: var(--ink-secondary);
+    max-width: 44ch;
+  }
+
+  .notfound-action {
+    margin-top: 2rem;
+  }
+</style>

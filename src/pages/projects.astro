@@ -1,0 +1,145 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PROJECTS, SITE } from '../data/site';
+---
+
+<BaseLayout
+  title={`项目 | ${SITE.title}`}
+  description="Brinkzee 的开源项目、工程实验与交互原型。"
+  showLensByDefault={false}
+>
+  <section class="page-section">
+    <div class="container">
+      <div class="glass-reading-sheet page-sheet">
+        <header class="page-header">
+          <h1 id="main-content" tabindex="-1" class="page-title">项目与实验</h1>
+          <p class="page-lead">
+            围绕 TypeScript 全栈架构、浏览器光学实验与自动化工作流构建的代表作品。
+          </p>
+        </header>
+
+        <ul class="editorial-list">
+          {
+            PROJECTS.map((project) => (
+              <li class="editorial-row project-row">
+                <div class="project-main">
+                  <div class="project-heading">
+                    <h2 class="project-name">{project.name}</h2>
+                    <span class="row-meta">{project.year}</span>
+                  </div>
+                  <p class="project-tagline">{project.tagline}</p>
+                  <p class="project-desc">{project.description}</p>
+                  <div class="project-footer">
+                    <span class="row-submeta">{project.stack}</span>
+                    <div class="project-actions">
+                      <a
+                        href={project.repoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        class="section-link"
+                      >
+                        GitHub 仓库 →
+                      </a>
+                      {project.demoUrl && (
+                        <a
+                          href={project.demoUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          class="section-link"
+                        >
+                          在线访问 →
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-section {
+    padding-block: clamp(2rem, 4vw, 3.5rem) clamp(4rem, 7vw, 6rem);
+  }
+
+  .page-sheet {
+    padding: clamp(1.75rem, 4vw, 3.25rem);
+  }
+
+  .page-header {
+    margin-bottom: 2rem;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: #ffffff;
+  }
+
+  .page-lead {
+    margin: 0.75rem 0 0;
+    font-size: var(--text-body);
+    color: var(--ink-secondary);
+    max-width: 58ch;
+  }
+
+  .project-row {
+    padding-block: 28px;
+  }
+
+  .project-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .project-name {
+    margin: 0;
+    font-size: var(--text-heading);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+
+  .project-tagline {
+    margin: 8px 0 0;
+    font-size: var(--text-body);
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .project-desc {
+    margin: 10px 0 0;
+    font-size: var(--text-body);
+    color: var(--ink-secondary);
+    max-width: 65ch;
+  }
+
+  .project-footer {
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+  }
+
+  .project-footer .row-submeta {
+    margin: 0;
+  }
+
+  .project-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+</style>

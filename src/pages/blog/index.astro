@@ -1,0 +1,313 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../data/site';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const categories = ['全部', ...new Set(posts.map((p) => p.data.category))];
+
+function formatDate(date: Date): string {
+  return new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+    .format(date)
+    .replaceAll('/', '-');
+}
+---
+
+<BaseLayout
+  title={`博客 | ${SITE.title}`}
+  description="Brinkzee 的技术文章与工程笔记归档。"
+  showLensByDefault={false}
+>
+  <section class="blog-section">
+    <div class="container">
+      <div class="glass-reading-sheet blog-sheet">
+        <header class="blog-header">
+          <h1 id="main-content" tabindex="-1" class="page-title">博客文章</h1>
+          <p class="page-lead">
+            关于全栈架构、浏览器实时渲染与开发工具链的长期记录。
+          </p>
+        </header>
+
+        <div class="blog-toolbar">
+          <div class="search-field">
+            <label for="blog-search" class="visually-hidden">搜索文章标题、摘要或标签</label>
+            <input
+              id="blog-search"
+              type="search"
+              class="search-input"
+              placeholder="搜索标题、关键词或标签…"
+              autocomplete="off"
+            />
+          </div>
+
+          <div
+            class="filter-group"
+            role="group"
+            aria-label="按分类筛选文章"
+            data-liquid-glass="nav"
+            data-lg-refraction="0.72"
+            data-lg-blur="0.45"
+            data-lg-volumetric="false"
+          >
+            {
+              categories.map((cat, idx) => (
+                <button
+                  type="button"
+                  class="filter-btn"
+                  data-category-filter={cat}
+                  aria-pressed={idx === 0 ? 'true' : 'false'}
+                >
+                  {cat}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+
+        <p class="result-status" id="blog-result-status" aria-live="polite">
+          共 {posts.length} 篇文章
+        </p>
+
+        <ul class="editorial-list" id="blog-list">
+          {
+            posts.map((post) => (
+              <li
+                class="editorial-row"
+                data-post-item
+                data-category={post.data.category}
+                data-search={`${post.data.title} ${post.data.description} ${post.data.category} ${post.data.tags.join(' ')}`.toLowerCase()}
+              >
+                <a href={`/blog/${post.id}/`} class="editorial-row-link">
+                  <div>
+                    <h2 class="row-title">{post.data.title}</h2>
+                    <p class="row-desc">{post.data.description}</p>
+                    <p class="row-submeta">
+                      {post.data.category} · 约 {post.data.readingMinutes} 分钟阅读
+                      {post.data.tags.length > 0 && ` · ${post.data.tags.join(' / ')}`}
+                    </p>
+                  </div>
+                  <time
+                    class="row-meta"
+                    datetime={post.data.pubDate.toISOString()}
+                  >
+                    {formatDate(post.data.pubDate)}
+                  </time>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+
+        <!-- Empty search / filter state -->
+        <div class="empty-state" id="blog-empty" hidden>
+          <p class="empty-title">没有找到匹配的文章</p>
+          <p class="empty-desc">可以尝试更简短的关键词，或切回全部分类浏览。</p>
+          <button
+            type="button"
+            class="lg-cta empty-reset"
+            id="blog-reset-btn"
+            data-liquid-glass="button"
+            data-lg-refraction="0.9"
+          >
+            重置筛选条件
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const searchInput = document.getElementById('blog-search') as HTMLInputElement | null;
+    const filterButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-category-filter]')
+    );
+    const items = Array.from(document.querySelectorAll<HTMLElement>('[data-post-item]'));
+    const statusEl = document.getElementById('blog-result-status');
+    const emptyEl = document.getElementById('blog-empty');
+    const resetBtn = document.getElementById('blog-reset-btn');
+
+    let activeCategory = '全部';
+
+    function applyFilter() {
+      const query = (searchInput?.value || '').trim().toLowerCase();
+      let visibleCount = 0;
+
+      for (const item of items) {
+        const matchCategory =
+          activeCategory === '全部' || item.dataset.category === activeCategory;
+        const matchQuery = !query || (item.dataset.search || '').includes(query);
+        const show = matchCategory && matchQuery;
+        item.hidden = !show;
+        if (show) visibleCount += 1;
+      }
+
+      if (emptyEl) {
+        emptyEl.hidden = visibleCount > 0;
+      }
+
+      if (statusEl) {
+        statusEl.textContent =
+          query || activeCategory !== '全部'
+            ? `已筛选出 ${visibleCount} 篇文章`
+            : `共 ${items.length} 篇文章`;
+      }
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.categoryFilter || '全部';
+        filterButtons.forEach((other) => {
+          other.setAttribute('aria-pressed', other === btn ? 'true' : 'false');
+        });
+        applyFilter();
+      });
+    });
+
+    searchInput?.addEventListener('input', applyFilter);
+
+    resetBtn?.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      activeCategory = '全部';
+      filterButtons.forEach((btn, idx) => {
+        btn.setAttribute('aria-pressed', idx === 0 ? 'true' : 'false');
+      });
+      applyFilter();
+      searchInput?.focus();
+    });
+  </script>
+</BaseLayout>
+
+<style>
+  .blog-section {
+    padding-block: clamp(2rem, 4vw, 3.5rem) clamp(4rem, 7vw, 6rem);
+  }
+
+  .blog-sheet {
+    padding: clamp(1.75rem, 4vw, 3.25rem);
+  }
+
+  .blog-header {
+    margin-bottom: 2rem;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: #ffffff;
+  }
+
+  .page-lead {
+    margin: 0.75rem 0 0;
+    font-size: var(--text-body);
+    color: var(--ink-secondary);
+    max-width: 58ch;
+  }
+
+  .blog-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 20px;
+    margin-bottom: 1.25rem;
+  }
+
+  .search-field {
+    flex: 1 1 260px;
+    max-width: 420px;
+  }
+
+  .search-input {
+    width: 100%;
+    min-block-size: 44px;
+    padding: 0 18px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-subtle);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    font-size: var(--text-sm);
+    transition:
+      border-color 180ms var(--ease-out),
+      background-color 180ms var(--ease-out);
+  }
+
+  .search-input::placeholder {
+    color: var(--ink-muted);
+  }
+
+  .search-input:focus {
+    background: rgba(255, 255, 255, 0.13);
+    border-color: var(--accent);
+  }
+
+  .filter-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-control);
+  }
+
+  .filter-btn {
+    border: 0;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    min-block-size: 34px;
+    padding: 0 14px;
+    border-radius: var(--radius-control);
+    cursor: pointer;
+    transition:
+      color 160ms var(--ease-out),
+      background-color 160ms var(--ease-out);
+  }
+
+  .filter-btn:hover {
+    color: #ffffff;
+  }
+
+  .filter-btn[aria-pressed='true'] {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.24);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+
+  .result-status {
+    margin: 0 0 1rem;
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .empty-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .empty-title {
+    margin: 0;
+    font-size: var(--text-heading);
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .empty-desc {
+    margin: 0.65rem auto 1.5rem;
+    font-size: var(--text-body);
+    color: var(--ink-secondary);
+    max-width: 40ch;
+  }
+</style>

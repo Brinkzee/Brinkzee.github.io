@@ -1,0 +1,287 @@
+---
+import '../styles/global.css';
+import { SCENES, SITE } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  showLensByDefault?: boolean;
+  showReadingProgress?: boolean;
+}
+
+const {
+  title = SITE.fullTitle,
+  description = SITE.heroSummary,
+  showLensByDefault = false,
+  showReadingProgress = false,
+} = Astro.props;
+
+const pathname = Astro.url.pathname;
+const navItems = [
+  { href: '/', label: '主页' },
+  { href: '/blog/', label: '博客' },
+  { href: '/projects/', label: '项目' },
+  { href: '/about/', label: '关于' },
+];
+
+function isCurrent(href: string): boolean {
+  if (href === '/') return pathname === '/' || pathname === '';
+  return pathname === href || pathname.startsWith(href);
+}
+---
+
+<!doctype html>
+<html lang="zh-CN" data-scene="alpine">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#070d17" />
+    <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.fullTitle} href="/rss.xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('brinkzee-scene');
+          if (saved === 'alpine' || saved === 'autumn' || saved === 'mist') {
+            document.documentElement.dataset.scene = saved;
+          }
+        } catch {
+          // Ignore storage access errors in private contexts
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    {showReadingProgress && <div class="reading-progress" aria-hidden="true" />}
+
+    <a href="#main-content" class="skip-link visually-hidden">跳至主要内容</a>
+
+    <!-- Full-bleed switchable atmospheric stage -->
+    <div class="scene-stage" aria-hidden="true">
+      {
+        SCENES.map((scene) => (
+          <div
+            class="scene-layer"
+            data-scene-id={scene.id}
+            style={`background-image: url('${scene.image}')`}
+          />
+        ))
+      }
+      <div class="scene-scrim" />
+    </div>
+
+    <div class="site-shell">
+      <header class="site-header" id="site-header">
+        <div class="container header-inner">
+          <a href="/" class="brand-wordmark" aria-label="Brinkzee 首页">
+            <img src="/favicon.svg" alt="" class="brand-mark" width="26" height="26" />
+            <span>{SITE.title}</span>
+          </a>
+
+          <nav
+            class="nav-pill"
+            aria-label="主导航"
+            data-liquid-glass="nav"
+            data-lg-refraction="0.82"
+            data-lg-blur="0.45"
+            data-lg-volumetric="false"
+          >
+            <ul class="nav-list">
+              {
+                navItems.map((item) => (
+                  <li>
+                    <a
+                      href={item.href}
+                      class="nav-link"
+                      aria-current={isCurrent(item.href) ? 'page' : undefined}
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </nav>
+
+          <div class="header-controls">
+            <div
+              class="scene-switcher"
+              role="group"
+              aria-label="切换光影背景"
+              data-liquid-glass="nav"
+              data-lg-refraction="0.78"
+              data-lg-blur="0.45"
+              data-lg-volumetric="false"
+            >
+              {
+                SCENES.map((scene) => (
+                  <button
+                    type="button"
+                    class="scene-btn"
+                    data-scene-trigger={scene.id}
+                    aria-pressed={scene.id === 'alpine' ? 'true' : 'false'}
+                  >
+                    {scene.label}
+                  </button>
+                ))
+              }
+            </div>
+
+            <button
+              type="button"
+              class="lens-toggle-btn"
+              id="lens-toggle"
+              data-liquid-glass="button"
+              data-lg-refraction="0.92"
+              data-lg-blur="0.35"
+              aria-pressed={showLensByDefault ? 'true' : 'false'}
+              aria-controls="brinkzee-lens"
+              aria-label="切换可拖拽液态玻璃观察透镜"
+            >
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <circle cx="12" cy="12" r="8" />
+                <path d="M9.5 8.5a4.5 4.5 0 0 1 5 0" stroke-linecap="round" />
+              </svg>
+              <span>透镜</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <slot />
+      </main>
+
+      <footer class="site-footer">
+        <div class="container footer-inner">
+          <p class="footer-note">
+            © {new Date().getFullYear()} {SITE.author} · 运行于 {SITE.domain} · Astro 与液态玻璃折射引擎驱动
+          </p>
+
+          <ul class="footer-links">
+            {
+              SITE.socials.map((item) => (
+                <li>
+                  <a
+                    href={item.href}
+                    target={item.href.startsWith('http') ? '_blank' : undefined}
+                    rel={item.href.startsWith('http') ? 'noreferrer' : undefined}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+
+          <div class="footer-scenes" role="group" aria-label="移动端背景切换">
+            {
+              SCENES.map((scene) => (
+                <button
+                  type="button"
+                  class="scene-btn"
+                  data-scene-trigger={scene.id}
+                  aria-pressed={scene.id === 'alpine' ? 'true' : 'false'}
+                >
+                  {scene.label}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Playable Draggable Liquid Glass Observation Lens -->
+    <div
+      id="brinkzee-lens"
+      class="floating-lens"
+      data-liquid-glass="lens"
+      data-lg-refraction="1.22"
+      data-lg-edge="1.08"
+      data-lg-radius="0.6"
+      data-lg-blur="0.22"
+      hidden={!showLensByDefault}
+      aria-hidden="true"
+    >
+      <span class="lens-hint">拖我观察折射</span>
+    </div>
+
+    <script>
+      import { initLiquidGlass } from '../scripts/liquid-glass-engine';
+
+      function syncSceneControls(sceneId: string) {
+        document.documentElement.dataset.scene = sceneId;
+        try {
+          localStorage.setItem('brinkzee-scene', sceneId);
+        } catch {
+          // Ignore private storage errors
+        }
+        document
+          .querySelectorAll<HTMLButtonElement>('[data-scene-trigger]')
+          .forEach((btn) => {
+            btn.setAttribute(
+              'aria-pressed',
+              btn.dataset.sceneTrigger === sceneId ? 'true' : 'false'
+            );
+          });
+      }
+
+      function setupShell() {
+        const header = document.getElementById('site-header');
+        const onScroll = () => {
+          header?.classList.toggle('is-scrolled', window.scrollY > 18);
+        };
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+
+        const currentScene = document.documentElement.dataset.scene || 'alpine';
+        syncSceneControls(currentScene);
+
+        document
+          .querySelectorAll<HTMLButtonElement>('[data-scene-trigger]')
+          .forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const target = btn.dataset.sceneTrigger;
+              if (target) syncSceneControls(target);
+            });
+          });
+
+        const lensToggle = document.getElementById('lens-toggle');
+        const lens = document.getElementById('brinkzee-lens');
+        if (lensToggle && lens) {
+          // Keep mobile view uncluttered by default; users can summon the lens with 1 tap
+          if (window.matchMedia('(max-width: 820px)').matches && !lens.hidden) {
+            lens.hidden = true;
+            lensToggle.setAttribute('aria-pressed', 'false');
+          }
+          lensToggle.addEventListener('click', () => {
+            const nextVisible = lens.hidden;
+            lens.hidden = !nextVisible;
+            lensToggle.setAttribute('aria-pressed', nextVisible ? 'true' : 'false');
+            if (nextVisible) {
+              requestAnimationFrame(() => initLiquidGlass());
+            }
+          });
+        }
+
+        // Wait a micro-frame for layout metrics before generating SVG displacement maps
+        requestAnimationFrame(() => initLiquidGlass());
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setupShell, { once: true });
+      } else {
+        setupShell();
+      }
+    </script>
+  </body>
+</html>
